@@ -178,10 +178,12 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 	switch cfg.Security {
 	case "tls":
 	case "enc":
-		if cfg.Transport != "nudp" {
-			return nil, errors.New("nakis: security enc needs transport nudp")
+		if cfg.Transport != "nudp" && cfg.Transport != "ws" {
+			return nil, errors.New("nakis: security enc needs transport ws or nudp")
 		}
-		cfg.TLS = false
+		if cfg.Transport == "nudp" {
+			cfg.TLS = false
+		}
 	default:
 		return nil, fmt.Errorf("nakis: security %q: want tls or enc", cfg.Security)
 	}
@@ -767,7 +769,7 @@ func (c *Client) dialTo(ctx context.Context, addr string) (*Tunnel, error) {
 		return nil, err
 	}
 	_ = raw.SetDeadline(time.Now().Add(c.cfg.HandshakeTimeout))
-	if c.security == "enc" {
+	if c.security == "enc" && c.transport != "ws" {
 		if _, err := raw.Write([]byte("NENC")); err != nil {
 			_ = raw.Close()
 			return nil, err
@@ -821,6 +823,19 @@ func (c *Client) dialTo(ctx context.Context, addr string) (*Tunnel, error) {
 				c.grade(addr, 0, false)
 			}
 			return nil, err
+		}
+		if c.security == "enc" {
+			if _, err := wc.Write([]byte("NENC")); err != nil {
+				_ = wc.Close()
+				return nil, err
+			}
+			sc, err := c.enc.Handshake(wc)
+			if err != nil {
+				_ = wc.Close()
+				return nil, err
+			}
+			c.grade(addr, time.Since(start), true)
+			return WrapTunnel(sc, nil), nil
 		}
 		tun := WrapTunnel(wc, nil)
 		tun.bind = bind

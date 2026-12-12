@@ -290,7 +290,17 @@ func (s *Server) welcome(ctx context.Context, raw net.Conn) (*Tunnel, error) {
 		if err != nil {
 			return nil, err
 		}
-		tun := WrapTunnel(wc, nil)
+		wr := bufio.NewReaderSize(wc, 16<<10)
+		wb := &bufConn{Conn: wc, r: wr}
+		if head, _ := wr.Peek(4); bytes.HasPrefix(head, []byte("NENC")) {
+			_, _ = wr.Discard(4)
+			sc, err := s.enc.Handshake(wb)
+			if err != nil {
+				return nil, err
+			}
+			return WrapTunnel(sc, nil), nil
+		}
+		tun := WrapTunnel(wb, nil)
 		tun.bind = bind
 		return tun, nil
 	}

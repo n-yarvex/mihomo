@@ -355,6 +355,18 @@ func TestEncMuxEcho(t *testing.T) {
 	}
 }
 
+func TestWSEncEcho(t *testing.T) {
+	v, pin := startVPS(t, true, true)
+	c := newTestClientMode(t, v.addr, true, pin, "ws", "enc")
+	echoRound(t, c, []byte("hello ws enc"))
+}
+
+func TestWSEncPlainEcho(t *testing.T) {
+	v, _ := startVPS(t, false, true)
+	c := newTestClientMode(t, v.addr, false, "", "ws", "enc")
+	echoRound(t, c, []byte("hello ws enc plain"))
+}
+
 func TestNonNakisRejected(t *testing.T) {
 	v, _ := startVPS(t, false, true)
 	conn, err := net.Dial("tcp", v.addr)
