@@ -816,9 +816,10 @@ func (c *Client) dialTo(ctx context.Context, addr string) (*Tunnel, error) {
 		}
 		conn = tc
 	}
-	_ = raw.SetDeadline(time.Time{})
 	if c.transport == "ws" {
+		_ = raw.SetDeadline(time.Now().Add(c.cfg.HandshakeTimeout))
 		wc, err := ws.Dial(conn, c.wsHost, c.wsPath)
+		_ = raw.SetDeadline(time.Time{})
 		if err != nil {
 			_ = raw.Close()
 			if ctx.Err() == nil {
@@ -834,6 +835,7 @@ func (c *Client) dialTo(ctx context.Context, addr string) (*Tunnel, error) {
 		c.grade(addr, time.Since(start), true)
 		return tun, nil
 	}
+	_ = raw.SetDeadline(time.Time{})
 	tun := WrapTunnel(conn, batch)
 	tun.bind = bind
 	c.grade(addr, time.Since(start), true)

@@ -367,6 +367,26 @@ func TestWSUUIDPlainEcho(t *testing.T) {
 	echoRound(t, c, []byte("hello ws uuid plain"))
 }
 
+func TestWSUUIDBulk(t *testing.T) {
+	v, pin := startVPS(t, true, true)
+	c := newTestClientMode(t, v.addr, true, pin, "ws", "uuid")
+	big := make([]byte, 512<<10)
+	for i := range big {
+		big[i] = byte(i*11 + 3)
+	}
+	echoRound(t, c, big)
+}
+
+func TestEncBulk(t *testing.T) {
+	v, _ := startVPS(t, false, true)
+	c := newTestClientMode(t, v.addr, false, "", "nudp", "enc")
+	big := make([]byte, 512<<10)
+	for i := range big {
+		big[i] = byte(i*13 + 5)
+	}
+	echoRound(t, c, big)
+}
+
 func TestNonNakisRejected(t *testing.T) {
 	v, _ := startVPS(t, false, true)
 	conn, err := net.Dial("tcp", v.addr)
