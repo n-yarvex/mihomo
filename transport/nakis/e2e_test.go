@@ -355,16 +355,16 @@ func TestEncMuxEcho(t *testing.T) {
 	}
 }
 
-func TestWSEncEcho(t *testing.T) {
+func TestWSUUIDEcho(t *testing.T) {
 	v, pin := startVPS(t, true, true)
-	c := newTestClientMode(t, v.addr, true, pin, "ws", "enc")
-	echoRound(t, c, []byte("hello ws enc"))
+	c := newTestClientMode(t, v.addr, true, pin, "ws", "uuid")
+	echoRound(t, c, []byte("hello ws uuid"))
 }
 
-func TestWSEncPlainEcho(t *testing.T) {
+func TestWSUUIDPlainEcho(t *testing.T) {
 	v, _ := startVPS(t, false, true)
-	c := newTestClientMode(t, v.addr, false, "", "ws", "enc")
-	echoRound(t, c, []byte("hello ws enc plain"))
+	c := newTestClientMode(t, v.addr, false, "", "ws", "uuid")
+	echoRound(t, c, []byte("hello ws uuid plain"))
 }
 
 func TestNonNakisRejected(t *testing.T) {
