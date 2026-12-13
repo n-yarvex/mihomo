@@ -275,17 +275,17 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		wsPath:    cfg.WSPath,
 		wsHost:    cfg.WSHost,
 		enc:       encClient,
-		pool:     newPurrPool(cfg.PoolHi, cfg.PoolMaxAge, cfg.PoolMaxUses),
-		sem:      make(chan struct{}, SpawnCap),
-		kick:     make(chan struct{}, 1),
-		want:     cfg.PoolLo,
-		ctx:      ctx,
-		cancel:   cancel,
-		active:   map[*Tunnel]struct{}{},
-		book:     map[string]*scoreCard{},
-		tuneFast: tuning{poolHi: cfg.PoolHi, raceN: 10},
-		tuneMid:  tuning{poolHi: cfg.PoolHi, raceN: cfg.RaceCount},
-		tuneSlow: tuning{poolHi: minInt(cfg.PoolLo+8, cfg.PoolHi), raceN: 3},
+		pool:      newPurrPool(cfg.PoolHi, cfg.PoolMaxAge, cfg.PoolMaxUses),
+		sem:       make(chan struct{}, SpawnCap),
+		kick:      make(chan struct{}, 1),
+		want:      cfg.PoolLo,
+		ctx:       ctx,
+		cancel:    cancel,
+		active:    map[*Tunnel]struct{}{},
+		book:      map[string]*scoreCard{},
+		tuneFast:  tuning{poolHi: cfg.PoolHi, raceN: 10},
+		tuneMid:   tuning{poolHi: cfg.PoolHi, raceN: cfg.RaceCount},
+		tuneSlow:  tuning{poolHi: minInt(cfg.PoolLo+8, cfg.PoolHi), raceN: 3},
 		sess: SessionConfig{
 			SendPack:         cfg.SendPack,
 			SendTail:         cfg.SendTail,
@@ -796,6 +796,10 @@ func (c *Client) dialTo(ctx context.Context, addr string) (*Tunnel, error) {
 		if err != nil {
 			_ = raw.Close()
 			return nil, err
+		}
+		if c.transport == "ws" {
+			cfg = cfg.Clone()
+			cfg.NextProtos = []string{"http/1.1"}
 		}
 		batch = NewBatcher(raw)
 		tc := tls.Client(batch, cfg)
